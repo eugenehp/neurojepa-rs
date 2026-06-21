@@ -1,0 +1,70 @@
+[package]
+name = "neurojepa"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.87"
+license = "GPL-3.0-only"
+authors = ["Eugene Hauptmann", "Nataliya Kosmyna"]
+description = "Neuro-JEPA 3-D volumetric MRI encoder (V-JEPA 2 derived) for RLX"
+repository = "https://github.com/MIT-RLX/neurojepa-rs"
+homepage = "https://github.com/MIT-RLX/neurojepa-rs"
+readme = "README.md"
+
+# Standalone: depends only on the published RLX crates (0.2.8) from crates.io.
+# The small model-layer helpers this crate used to import from rlx-cli /
+# rlx-models-core / rlx-vjepa2 are vendored in `src/compat.rs`, so there are no
+# path or unpublished dependencies.
+[dependencies]
+rlx-ir = "0.2.8"
+rlx-runtime = "0.2.8"
+rlx-flow = "0.2.8"
+rlx-opt = "0.2.8"
+rlx-compile = "0.2.8"
+rlx-autodiff = "0.2.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+safetensors = "0.7"
+half = { version = "2", features = ["bytemuck"] }
+
+[[bin]]
+name = "neurojepa"
+path = "src/bin/neurojepa.rs"
+
+# Numeric / graph-building code trips a few clippy style lints that are noise
+# here (mirrors the allow-list the upstream RLX workspace used).
+[lints.clippy]
+too_many_arguments = "allow"
+needless_range_loop = "allow"
+manual_range_contains = "allow"
+
+[features]
+default = []
+
+# ── GPU / accelerator backends (forwarded to rlx-runtime) ──────────
+# Portable GPU via wgpu (Metal on macOS, Vulkan on Linux, DX12 on Windows).
+gpu = ["rlx-runtime/gpu"]
+vulkan = ["rlx-runtime/vulkan"]
+# Apple.
+metal = ["rlx-runtime/metal"]
+mlx = ["rlx-runtime/mlx"]
+mlx-cuda = ["rlx-runtime/mlx-cuda"]
+coreml = ["rlx-runtime/coreml"]
+ane = ["rlx-runtime/ane"]
+# NVIDIA / AMD / Google.
+cuda = ["rlx-runtime/cuda"]
+rocm = ["rlx-runtime/rocm"]
+tpu = ["rlx-runtime/tpu"]
+
+# ── CPU BLAS acceleration (pick one per platform) ──────────────────
+blas-accelerate = ["rlx-runtime/blas-accelerate"]
+blas-mkl = ["rlx-runtime/blas-mkl"]
+blas-openblas = ["rlx-runtime/blas-openblas"]
+
+# ── Convenience aggregates ─────────────────────────────────────────
+apple-silicon = ["metal", "mlx", "gpu"]
+apple = ["metal", "mlx", "gpu", "coreml"]
+nvidia-gpu = ["cuda"]
+amd-gpu = ["rocm"]
+portable-gpu = ["gpu"]
+all-backends = ["metal", "mlx", "cuda", "rocm", "gpu", "vulkan", "tpu", "coreml"]
